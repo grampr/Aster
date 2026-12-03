@@ -87,3 +87,8 @@ export type AuthContextValue = {
   retrySession: () => Promise<void>;
   enterDemo: () => void;
 };
+
+export type ChannelTask = components["schemas"]["ChannelTask"];
+export type ChannelTaskList = components["schemas"]["ChannelTaskList"];
+export type CreateChannelTaskRequest = components["schemas"]["CreateChannelTaskRequest"];
+export type UpdateChannelTaskRequest = components["schemas"]["UpdateChannelTaskRequest"];

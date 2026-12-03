@@ -107,6 +107,12 @@ npm run tauri:check
 
 Password認証でログインすると、Aster Serverから参加Guild、Guild内Channel、Text ChannelのMessageを取得します。Messageの投稿と返信、Unicode絵文字によるReaction、自分のMessageのインライン編集と確認付き削除、Cursorによる過去Messageの追加取得、Gatewayによるリアルタイム反映に対応しています。返信元が編集された場合は参照内容を更新し、削除または閲覧不能になった場合は本文を表示できない状態として示します。Reaction Eventの件数は現在値として適用するため、Gatewayから再配信されても二重に加算しません。Gateway切断時は最後に適用したSequenceからSessionをResumeし、復帰不能な場合だけ新しいSessionを開始します。開発時のデモモードでは、Serverなしで同じ操作を含むサンプルUIを確認できます。Member、Presence、Voiceは対応するProtocolが未定義のため、現時点ではデモ表示です。
 
+### チャンネルのガントチャート
+
+テキストチャンネルの上部にあるカレンダーアイコンからガントチャートへ切り替えられます。予定はタスク名、開始日、終了日（両日を含む）、進捗で管理します。1・2・4週間の表示と期間移動が可能です。
+
+サーバー接続時は、そのチャンネルを閲覧できるメンバー間でタスクを共有します。作成・編集・削除の操作はサーバーが返す権限に従います。共同編集の結果は再読み込み・画面への復帰・表示中の定期取得で反映されます。対応するAster ServerとProtocolが必要です。デモのサンプルと変更は共有・永続保存されません。
+
 ### API接続先
 
 REST APIの接続先は`VITE_ASTER_API_URL`で指定します。未指定時は`http://localhost:8080`を使用し、Protocolの`/api/v1`を自動的に付加します。

@@ -827,6 +827,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channels/{channel_id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description 操作対象の Channel ID です。
+                 * @example 0198b8f1-3e7f-7d56-a14f-a3f40304d2b1
+                 */
+                channel_id: components["parameters"]["ChannelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Text Channel内の予定タスクを取得する
+         * @description 指定したText Channelを閲覧できるUserだけが取得できます。
+         */
+        get: operations["listChannelTasks"];
+        put?: never;
+        /**
+         * Text Channel内に予定タスクを作成する
+         * @description チャンネルを閲覧でき、SEND_MESSAGES権限を持つUserだけが作成できます。
+         *     開始日と終了日は両端を含み、終了日は開始日と同じかそれ以降です。
+         */
+        post: operations["createChannelTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channels/{channel_id}/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description 操作対象の Channel ID です。
+                 * @example 0198b8f1-3e7f-7d56-a14f-a3f40304d2b1
+                 */
+                channel_id: components["parameters"]["ChannelId"];
+                /** @description Channel Taskの識別子です。 */
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 予定タスクを削除する
+         * @description チャンネルを閲覧でき、MANAGE_CHANNELS権限を持つUser、またはSEND_MESSAGES権限を持つ作成者が削除できます。
+         *     別チャンネルのタスクを指定した場合は、タスクが存在しない場合と同じ404を返します。
+         */
+        delete: operations["deleteChannelTask"];
+        options?: never;
+        head?: never;
+        /**
+         * 予定タスクを更新する
+         * @description チャンネルを閲覧でき、MANAGE_CHANNELS権限を持つUser、またはSEND_MESSAGES権限を持つ作成者が更新できます。
+         *     指定した項目だけを変更し、変更後の終了日は開始日と同じかそれ以降でなければなりません。
+         *     別チャンネルのタスクを指定した場合は、タスクが存在しない場合と同じ404を返します。
+         */
+        patch: operations["updateChannelTask"];
+        trace?: never;
+    };
     "/channels/{channel_id}/typing": {
         parameters: {
             query?: never;
@@ -1388,6 +1454,44 @@ export interface components {
         /** UpdateReadStateRequest */
         UpdateReadStateRequest: {
             last_read_message_id: components["schemas"]["UUID"];
+        };
+        ChannelTask: {
+            id: components["schemas"]["UUID"];
+            channel_id: components["schemas"]["UUID"];
+            created_by: components["schemas"]["UUID"];
+            title: string;
+            start_date: components["schemas"]["TaskDate"];
+            end_date: components["schemas"]["TaskDate"];
+            status: components["schemas"]["TaskStatus"];
+            /** @description 認証済みUserが現在このタスクを更新・削除できるかを示します。 */
+            can_edit: boolean;
+        };
+        ChannelTaskList: {
+            tasks: components["schemas"]["ChannelTask"][];
+            /** @description 認証済みUserが現在このチャンネルへタスクを作成できるかを示します。 */
+            can_create: boolean;
+        };
+        /**
+         * Format: date
+         * @description 時刻やタイムゾーンを含まないYYYY-MM-DDの暦日です。
+         */
+        TaskDate: string;
+        /**
+         * @description 予定タスクの進捗状態です。
+         * @enum {string}
+         */
+        TaskStatus: "TODO" | "IN_PROGRESS" | "DONE";
+        CreateChannelTaskRequest: {
+            title: string;
+            start_date: components["schemas"]["TaskDate"];
+            end_date: components["schemas"]["TaskDate"];
+            status: components["schemas"]["TaskStatus"];
+        };
+        UpdateChannelTaskRequest: {
+            title?: string;
+            start_date?: components["schemas"]["TaskDate"];
+            end_date?: components["schemas"]["TaskDate"];
+            status?: components["schemas"]["TaskStatus"];
         };
         /**
          * VoiceSession
@@ -2412,6 +2516,8 @@ export interface components {
         MessageId: components["schemas"]["UUID"];
         /** @description 対象RoleのUUIDです。 */
         RoleId: components["schemas"]["UUID"];
+        /** @description Channel Taskの識別子です。 */
+        TaskId: components["schemas"]["UUID"];
         /** @description 対象UserのUUIDです。 */
         UserId: components["schemas"]["UUID"];
         /**
@@ -4067,6 +4173,180 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["ResourceNotFound"];
             429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listChannelTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description 操作対象の Channel ID です。
+                 * @example 0198b8f1-3e7f-7d56-a14f-a3f40304d2b1
+                 */
+                channel_id: components["parameters"]["ChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description チャンネル内の予定タスクです。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "tasks": [],
+                     *       "can_create": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChannelTaskList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["ResourceNotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createChannelTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description 操作対象の Channel ID です。
+                 * @example 0198b8f1-3e7f-7d56-a14f-a3f40304d2b1
+                 */
+                channel_id: components["parameters"]["ChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "招待フローの結合テスト",
+                 *       "start_date": "2027-01-10",
+                 *       "end_date": "2027-01-11",
+                 *       "status": "TODO"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateChannelTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description 作成した予定タスクです。 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01900000-0000-7000-8000-000000000001",
+                     *       "channel_id": "01900000-0000-7000-8000-000000000002",
+                     *       "created_by": "01900000-0000-7000-8000-000000000003",
+                     *       "title": "招待フローの結合テスト",
+                     *       "start_date": "2027-01-10",
+                     *       "end_date": "2027-01-11",
+                     *       "status": "TODO",
+                     *       "can_edit": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChannelTask"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteChannelTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description 操作対象の Channel ID です。
+                 * @example 0198b8f1-3e7f-7d56-a14f-a3f40304d2b1
+                 */
+                channel_id: components["parameters"]["ChannelId"];
+                /** @description Channel Taskの識別子です。 */
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 予定タスクを削除しました。 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateChannelTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description 操作対象の Channel ID です。
+                 * @example 0198b8f1-3e7f-7d56-a14f-a3f40304d2b1
+                 */
+                channel_id: components["parameters"]["ChannelId"];
+                /** @description Channel Taskの識別子です。 */
+                task_id: components["parameters"]["TaskId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "status": "IN_PROGRESS"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateChannelTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description 更新した予定タスクです。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "01900000-0000-7000-8000-000000000001",
+                     *       "channel_id": "01900000-0000-7000-8000-000000000002",
+                     *       "created_by": "01900000-0000-7000-8000-000000000003",
+                     *       "title": "招待フローの結合テスト",
+                     *       "start_date": "2027-01-10",
+                     *       "end_date": "2027-01-11",
+                     *       "status": "IN_PROGRESS",
+                     *       "can_edit": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChannelTask"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["ResourceNotFound"];
             default: components["responses"]["Error"];
         };
     };
