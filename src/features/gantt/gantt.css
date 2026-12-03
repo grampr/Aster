@@ -1,0 +1,44 @@
+.chat-panel--gantt{grid-template-rows:66px minmax(0,1fr)}
+.channel-gantt{min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:18px 20px;color:#253542;font-size:calc(13px + var(--font-size-delta, 0px))}
+.channel-gantt__head,.channel-gantt__tools,.channel-gantt__confirm{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.channel-gantt__head{gap:10px;justify-content:space-between;margin-bottom:15px}
+.channel-gantt h2,.channel-gantt h3,.channel-gantt p{margin:0}
+.channel-gantt h2{font-size:calc(19px + var(--font-size-delta, 0px))}
+.channel-gantt h3{font-size:calc(14px + var(--font-size-delta, 0px))}
+.channel-gantt__head p{margin-top:4px;color:var(--muted)}
+.channel-gantt__head button{display:flex;align-items:center;gap:5px}
+.channel-gantt__tools{padding:8px 0}
+.channel-gantt__tools span{font-weight:650;padding:0 3px}
+.channel-gantt__tools select{min-height:34px;border:1px solid var(--border);border-radius:6px;padding:0 6px;color:inherit;background:white}
+.channel-gantt .channel-gantt__error,.channel-gantt__confirm{margin:8px 0;padding:9px 12px;background:#fff6f7;border-left:2px solid #d94b5b;color:#8f2533}
+.channel-gantt .channel-gantt__empty,.channel-gantt p[role=status]{padding:12px 0;color:var(--muted)}
+.channel-gantt__editor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 12px;padding:10px 12px;margin:8px 0 12px;border:1px solid var(--border);border-radius:8px;background:#fafbfc}
+.channel-gantt__editor h3,.channel-gantt__title,.channel-gantt__editor .dialog-actions{grid-column:1/-1}
+.channel-gantt__editor .dialog-field{min-width:0;margin:3px 0}
+.channel-gantt__editor .dialog-actions{margin:3px 0}
+.channel-gantt__scroll{max-width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:7px;margin-top:6px}
+.channel-gantt__grid{--gantt-task-width:220px;--gantt-day-width:39px;min-width:calc(var(--gantt-task-width) + var(--gantt-days) * var(--gantt-day-width));width:100%}
+.channel-gantt__row{display:grid;grid-template-columns:var(--gantt-task-width) minmax(0,1fr);min-height:47px;border-bottom:1px solid var(--border)}
+.channel-gantt__row:last-child{border-bottom:0}
+.channel-gantt__row--head{min-height:32px;background:#f7f9fa;font-weight:700}
+.channel-gantt__row--head>span,.channel-gantt__task{position:sticky;z-index:1;left:0;border-right:1px solid var(--border);background:#fff}
+.channel-gantt__row--head>span{align-content:center;padding:0 9px;background:#f7f9fa}
+.channel-gantt__task{display:flex;align-items:center;justify-content:space-between;min-width:0;padding:4px 5px 4px 9px;gap:5px}
+.channel-gantt__task>div:first-child{min-width:0}
+.channel-gantt__task strong{display:block;overflow-wrap:anywhere}
+.channel-gantt__task small{display:block;font-size:calc(10px + var(--font-size-delta, 0px));color:var(--muted);line-height:1.35}
+.channel-gantt__task-actions{display:flex}
+.channel-gantt__task-actions .icon-button{width:28px;height:29px}
+.channel-gantt__track{display:grid;grid-template-columns:repeat(var(--gantt-days),minmax(0,1fr));align-items:center;background-image:linear-gradient(to right,transparent calc(100% - 1px),var(--border) calc(100% - 1px));background-size:calc(100% / var(--gantt-days)) 100%}
+.channel-gantt__row--head .channel-gantt__track>span{display:grid;place-items:center;height:100%;white-space:nowrap;color:#465865;font-size:11px}
+.channel-gantt__row--head .channel-gantt__track>span.is-today{background:color-mix(in srgb,var(--accent) 12%,white);color:var(--accent);font-weight:800}
+.channel-gantt__bar{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin:0 2px;padding:4px 5px;border-radius:4px;color:#374654;background:#eaf0f5;font-size:11px;font-weight:650}
+.channel-gantt__bar.is-in_progress{background:color-mix(in srgb,var(--accent) 18%,white);color:#174a75}
+.channel-gantt__bar.is-done{background:#d8f3e7;color:#17644c}
+@media(max-width:560px){
+  .channel-gantt{padding:12px}
+  .channel-gantt__grid{--gantt-task-width:140px;--gantt-day-width:35px}
+  .channel-gantt__task{display:block}
+  .channel-gantt__task-actions .icon-button{width:30px;height:29px}
+  .channel-gantt__editor{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

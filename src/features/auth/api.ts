@@ -25,6 +25,10 @@ import type {
   AttachmentDownloadIntent,
   AttachmentUploadIntent,
   ChannelList,
+  ChannelTask,
+  ChannelTaskList,
+  CreateChannelTaskRequest,
+  UpdateChannelTaskRequest,
   CreateAttachmentUploadIntentRequest,
   CreateMessageRequest,
   DirectChannelList,
@@ -403,6 +407,22 @@ export class AsterApiClient {
       method: "POST",
       body: JSON.stringify(request),
     }, accessToken);
+  }
+
+  listChannelTasks(channelId: string, accessToken: string): Promise<ChannelTaskList> {
+    return this.request(`/channels/${encodeURIComponent(channelId)}/tasks`, { method: "GET" }, accessToken);
+  }
+
+  createChannelTask(channelId: string, body: CreateChannelTaskRequest, accessToken: string): Promise<ChannelTask> {
+    return this.request(`/channels/${encodeURIComponent(channelId)}/tasks`, { method: "POST", body: JSON.stringify(body) }, accessToken);
+  }
+
+  updateChannelTask(channelId: string, taskId: string, body: UpdateChannelTaskRequest, accessToken: string): Promise<ChannelTask> {
+    return this.request(`/channels/${encodeURIComponent(channelId)}/tasks/${encodeURIComponent(taskId)}`, { method: "PATCH", body: JSON.stringify(body) }, accessToken);
+  }
+
+  deleteChannelTask(channelId: string, taskId: string, accessToken: string): Promise<void> {
+    return this.request(`/channels/${encodeURIComponent(channelId)}/tasks/${encodeURIComponent(taskId)}`, { method: "DELETE" }, accessToken);
   }
 
   private async request<T>(path: string, init: RequestInit, accessToken?: string): Promise<T> {

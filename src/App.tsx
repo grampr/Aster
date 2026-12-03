@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, CSSProperties, ComponentProps, FormEvent, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import {
-  Archive, ArrowSquareOut, At, Camera, CaretDown, CaretUp, Check, CircleNotch, DownloadSimple,
+  Archive, ArrowSquareOut, At, CalendarDots, Camera, CaretDown, CaretUp, Check, CircleNotch, DownloadSimple,
   FunnelSimple, Gear, Hash, Headphones, ImageSquare, Info, ListPlus,
   MagnifyingGlass, Microphone, MicrophoneSlash, PaperPlaneTilt, Plus,
   MonitorArrowUp, PushPin, SlidersHorizontal, Smiley, SpeakerHigh, TextAa, UserPlus,
@@ -19,6 +19,7 @@ import { AddGuildDialog, GuildSettingsDialog } from "./features/guild/GuildDialo
 import { MemberDialog, SearchDialog, ThreadDialog } from "./features/guild/MemberAndSearchDialogs";
 import { RolesDialog } from "./features/guild/RolesDialog";
 import { highestRolePosition } from "./features/chat/permissions";
+import { ChannelGantt } from "./features/gantt/ChannelGantt";
 import { AuthProvider, useAuth } from "./features/auth/AuthProvider";
 import {
   accentOptions, defaultAppearancePreferences, fontOptions, loadAppearancePreferences, parseAppearancePreferences,
@@ -450,7 +451,7 @@ function ChatPanel({
   loading = false, sending = false, error = null, enabled = true,
   hasOlderMessages = false, loadingOlderMessages = false, onLoadOlder, onRetry, gatewayStatus,
   onUpdate, onDelete, onToggleReaction, updatingMessageId = null, deletingMessageId = null, reactingKey = null,
-  typingNames = [], onTyping, uploads = [], onFetchAttachment, onOpenSearch, onCreateThread, direct = false,
+  typingNames = [], onTyping, uploads = [], onFetchAttachment, onOpenSearch, onCreateThread, direct = false, gantt,
 }: {
   channelKey: string | null;
   channelLabel: string;
@@ -482,7 +483,10 @@ function ChatPanel({
   onOpenSearch?: () => void;
   onCreateThread?: (message: ChatMessage) => void;
   direct?: boolean;
+  gantt?: ComponentProps<typeof ChannelGantt>;
 }) {
+  const [ganttChannel, setGanttChannel] = useState<string | null>(null);
+  const showGantt = gantt !== undefined && ganttChannel === channelKey;
   const [draft, setDraft] = useState("");
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [files, setFiles] = useState<File[]>([]);
@@ -490,6 +494,7 @@ function ChatPanel({
   useEffect(() => {
     setReplyingTo(null);
     setFiles([]);
+    setGanttChannel(null);
   }, [channelKey]);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -505,7 +510,7 @@ function ChatPanel({
   };
 
   return (
-    <main className={`chat-panel density-${density}`}>
+    <main className={`chat-panel density-${density}${showGantt ? " chat-panel--gantt" : ""}`}>
       <header className="chat-header">
         <div className="chat-context">
           <button type="button" className="channel-heading">{direct ? <ChatCircle size={21} weight="bold" /> : <Hash size={21} weight="bold" />}<strong>{channelLabel}</strong><CaretDown size={15} /></button>
@@ -520,11 +525,13 @@ function ChatPanel({
           <IconButton label="ピン留め"><PushPin size={21} /></IconButton>
           <IconButton label="メンバーを招待"><UserPlus size={21} /></IconButton>
           <IconButton label="スレッド一覧"><ListPlus size={21} /></IconButton>
+          {gantt && <button type="button" className={`icon-button ${showGantt ? "is-active" : ""}`} aria-pressed={showGantt} aria-label="ガントチャート" title="ガントチャート" onClick={() => setGanttChannel(showGantt ? null : channelKey)}><CalendarDots size={22} /></button>}
           <IconButton label="検索" onClick={onOpenSearch}><MagnifyingGlass size={22} /></IconButton>
           <IconButton label="外観設定" active={settingsOpen} onClick={onSettings}><SlidersHorizontal size={22} /></IconButton>
         </div>
         {settingsOpen && <AppearancePopover {...appearance} />}
       </header>
+      {showGantt ? <ChannelGantt key={gantt.channelId} {...gantt} /> : <>
       <div className="message-scroll">
         {error && <div className="workspace-notice is-error"><span>{error}</span>{onRetry && <button type="button" onClick={onRetry}>再試行</button>}</div>}
         {hasOlderMessages && onLoadOlder && <button className="load-older" type="button" disabled={loadingOlderMessages} onClick={() => void onLoadOlder()}>{loadingOlderMessages ? "読み込み中…" : "以前のメッセージを読み込む"}</button>}
@@ -599,6 +606,7 @@ function ChatPanel({
           <button type="submit" className="send-button" disabled={!enabled || sending || (!draft.trim() && files.length === 0)} aria-label="送信"><PaperPlaneTilt size={24} weight="fill" /></button>
         </div>
       </form>
+      </>}
     </main>
   );
 }
@@ -1166,6 +1174,11 @@ function DesktopWorkspace() {
         uploads={isDemo ? [] : workspace.uploads}
         onFetchAttachment={fetchViewAttachment}
         direct={visibleDirectChannels.some((channel) => channel.id === selectedChannel)}
+        gantt={selectedChannel && selectedChannelKind === "text" ? {
+          channelId: selectedChannel,
+          demo: isDemo,
+          accessToken,
+        } : undefined}
         onOpenSearch={isDemo || !workspace.activeGuildId ? undefined : () => setSearchOpen(true)}
         onCreateThread={isDemo || selectedChannelKind !== "text" ? undefined : (message) => setThreadSource({ id: String(message.id), suggestion: message.lines.join(" ").slice(0, 40) })}
       />
