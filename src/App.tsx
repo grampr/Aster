@@ -16,9 +16,9 @@ import { AccountDialog } from "./features/account/AccountDialog";
 import { NoticeBar } from "./features/account/NoticeBar";
 import { AuthGate } from "./features/auth/AuthGate";
 import { AddGuildDialog, GuildSettingsDialog } from "./features/guild/GuildDialogs";
-import { MemberDialog, SearchDialog, ThreadDialog } from "./features/guild/MemberAndSearchDialogs";
+import { MemberDialog, SearchDialog, ThreadDialog, ThreadListDialog } from "./features/guild/MemberAndSearchDialogs";
 import { RolesDialog } from "./features/guild/RolesDialog";
-import { highestRolePosition } from "./features/chat/permissions";
+import { hasPermission, highestRolePosition, Permission } from "./features/chat/permissions";
 import { AuthProvider, useAuth } from "./features/auth/AuthProvider";
 import {
   accentOptions, defaultAppearancePreferences, fontOptions, loadAppearancePreferences, parseAppearancePreferences,
@@ -41,9 +41,9 @@ function Avatar({ src, size = "medium", status }: { src: string; size?: "small" 
   );
 }
 
-function IconButton({ label, active, onClick, children, className = "" }: { label: string; active?: boolean; onClick?: () => void; children: ReactNode; className?: string }) {
+function IconButton({ label, active, onClick, children, className = "", disabled = false }: { label: string; active?: boolean; onClick?: () => void; children: ReactNode; className?: string; disabled?: boolean }) {
   return (
-    <button className={`icon-button ${active ? "is-active" : ""} ${className}`} type="button" onClick={onClick} aria-label={label} title={label}>
+    <button className={`icon-button ${active ? "is-active" : ""} ${className}`} type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label}>
       {children}
     </button>
   );
@@ -450,7 +450,7 @@ function ChatPanel({
   loading = false, sending = false, error = null, enabled = true,
   hasOlderMessages = false, loadingOlderMessages = false, onLoadOlder, onRetry, gatewayStatus,
   onUpdate, onDelete, onToggleReaction, updatingMessageId = null, deletingMessageId = null, reactingKey = null,
-  typingNames = [], onTyping, uploads = [], onFetchAttachment, onOpenSearch, onCreateThread, direct = false,
+  typingNames = [], onTyping, uploads = [], onFetchAttachment, onOpenSearch, onOpenInvite, onOpenThreads, onCreateThread, direct = false,
 }: {
   channelKey: string | null;
   channelLabel: string;
@@ -480,6 +480,8 @@ function ChatPanel({
   uploads?: Array<{ id: string; name: string; stage: "hashing" | "uploading" | "finalizing" }>;
   onFetchAttachment?: (attachment: ViewAttachment) => Promise<Blob>;
   onOpenSearch?: () => void;
+  onOpenInvite?: () => void;
+  onOpenThreads?: () => void;
   onCreateThread?: (message: ChatMessage) => void;
   direct?: boolean;
 }) {
@@ -517,9 +519,9 @@ function ChatPanel({
           )}
         </div>
         <div className="chat-tools">
-          <IconButton label="ピン留め"><PushPin size={21} /></IconButton>
-          <IconButton label="メンバーを招待"><UserPlus size={21} /></IconButton>
-          <IconButton label="スレッド一覧"><ListPlus size={21} /></IconButton>
+          <IconButton label="ピン留め（未対応）" disabled><PushPin size={21} /></IconButton>
+          <IconButton label="メンバーを招待" className="chat-functional-action" onClick={onOpenInvite} disabled={!onOpenInvite}><UserPlus size={21} /></IconButton>
+          <IconButton label="スレッド一覧" className="chat-functional-action" onClick={onOpenThreads} disabled={!onOpenThreads}><ListPlus size={21} /></IconButton>
           <IconButton label="検索" onClick={onOpenSearch}><MagnifyingGlass size={22} /></IconButton>
           <IconButton label="外観設定" active={settingsOpen} onClick={onSettings}><SlidersHorizontal size={22} /></IconButton>
         </div>
@@ -887,8 +889,10 @@ function DesktopWorkspace() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [rolesOpen, setRolesOpen] = useState(false);
   const [memberDialogId, setMemberDialogId] = useState<string | null>(null);
-  const [threadSource, setThreadSource] = useState<{ id: string; suggestion: string } | null>(null);
-  const [guildSettingsOpen, setGuildSettingsOpen] = useState(false);
+  const [threadSource, setThreadSource] = useState<{ id?: string; suggestion: string } | null>(null);
+  const [threadListChannel, setThreadListChannel] = useState<string | null>(null);
+  const closeThreadList = useCallback(() => setThreadListChannel(null), []);
+  const [guildSettingsOpen, setGuildSettingsOpen] = useState<"settings" | "invite" | false>(false);
   const initialAppearance = useMemo(loadAppearancePreferences, []);
   const [density, setDensity] = useState<Density>(initialAppearance.density);
   const [accent, setAccent] = useState(initialAppearance.accent);
@@ -1098,7 +1102,7 @@ function DesktopWorkspace() {
     <div className={`app-shell ${membersVisible ? "" : "without-members"}`} style={shellStyle}>
       <GuildRail guilds={visibleGuilds} activeGuild={activeGuild} onSelect={isDemo ? setDemoActiveGuild : workspace.selectGuild} onAdd={isDemo ? undefined : () => setAddGuildOpen(true)} />
       <ChannelPanel
-        onOpenGuildSettings={isDemo || !workspace.activeGuildId ? undefined : () => setGuildSettingsOpen(true)}
+        onOpenGuildSettings={isDemo || !workspace.activeGuildId ? undefined : () => setGuildSettingsOpen("settings")}
         directChannels={visibleDirectChannels}
         channels={visibleChannels}
         guildName={guildName}
@@ -1167,7 +1171,9 @@ function DesktopWorkspace() {
         onFetchAttachment={fetchViewAttachment}
         direct={visibleDirectChannels.some((channel) => channel.id === selectedChannel)}
         onOpenSearch={isDemo || !workspace.activeGuildId ? undefined : () => setSearchOpen(true)}
-        onCreateThread={isDemo || selectedChannelKind !== "text" ? undefined : (message) => setThreadSource({ id: String(message.id), suggestion: message.lines.join(" ").slice(0, 40) })}
+        onOpenInvite={!isDemo && !visibleDirectChannels.some((channel) => channel.id === selectedChannel) && workspace.activeGuildId && hasPermission(workspace.permissions, Permission.CREATE_INVITE) ? () => setGuildSettingsOpen("invite") : undefined}
+        onOpenThreads={!isDemo && selectedChannel && selectedChannelKind === "text" ? () => setThreadListChannel(selectedChannel) : undefined}
+        onCreateThread={isDemo || selectedChannelKind !== "text" || !hasPermission(workspace.permissions, Permission.SEND_MESSAGES) ? undefined : (message) => setThreadSource({ id: String(message.id), suggestion: message.lines.join(" ").slice(0, 40) })}
       />
       {membersVisible && <ResizeHandle label="メンバーリスト幅を変更" onPointerDown={beginResize("member")} />}
       {membersVisible && <MemberPanel members={visibleMembers} loading={!isDemo && workspace.loadingMembers} onClose={() => setMembersVisible(false)} onLogout={() => void logout()} onAccount={isDemo ? undefined : () => setAccountOpen(true)} onSelect={isDemo ? undefined : setMemberDialogId} />}
@@ -1206,8 +1212,21 @@ function DesktopWorkspace() {
           />
         );
       })()}
+      {threadListChannel && threadListChannel === selectedChannel && (
+        <ThreadListDialog
+          key={threadListChannel}
+          channelId={threadListChannel}
+          channelLabel={channelLabel}
+          onList={workspace.listThreads}
+          onOpen={(threadId) => { closeThreadList(); workspace.selectChannel(threadId); }}
+          onCreate={hasPermission(workspace.permissions, Permission.SEND_MESSAGES) ? () => { closeThreadList(); setThreadSource({ suggestion: "" }); } : undefined}
+          onClose={closeThreadList}
+        />
+      )}
       {guildSettingsOpen && (
         <GuildSettingsDialog
+          key={activeGuild}
+          inviteOnly={guildSettingsOpen === "invite"}
           guildName={guildName}
           permissions={workspace.permissions}
           isOwner={workspace.guilds.find((guild) => guild.id === workspace.activeGuildId)?.owner_id === user?.id}

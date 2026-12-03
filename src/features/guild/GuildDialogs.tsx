@@ -77,12 +77,13 @@ const inviteLifetimes = [
 
 /** Community actions that depend on the user's permissions: invites, channels and leaving. */
 export function GuildSettingsDialog({
-  guildName, permissions, isOwner, categories, onManageRoles, onCreateChannel, onCreateInvite, onListInvites, onRevokeInvite, onLeave, onClose,
+  guildName, permissions, isOwner, categories, inviteOnly = false, onManageRoles, onCreateChannel, onCreateInvite, onListInvites, onRevokeInvite, onLeave, onClose,
 }: {
   guildName: string;
   permissions: number;
   isOwner: boolean;
   categories: Channel[];
+  inviteOnly?: boolean;
   onManageRoles?: () => void;
   onCreateChannel: (request: CreateChannelRequest) => Promise<void>;
   onCreateInvite: (request: CreateInviteRequest) => Promise<Invite>;
@@ -96,7 +97,7 @@ export function GuildSettingsDialog({
   const canCreateChannel = hasPermission(permissions, Permission.MANAGE_CHANNELS);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [created, setCreated] = useState<Invite | null>(null);
-  const [lifetime, setLifetime] = useState(0);
+  const [lifetime, setLifetime] = useState(inviteOnly ? 2 : 0);
   const [maxUses, setMaxUses] = useState("");
   const [channelType, setChannelType] = useState<CreateChannelRequest["type"]>("TEXT");
   const [channelName, setChannelName] = useState("");
@@ -143,7 +144,7 @@ export function GuildSettingsDialog({
   };
 
   return (
-    <Dialog title={guildName} onClose={onClose}>
+    <Dialog title={inviteOnly ? `${guildName}に招待` : guildName} onClose={onClose}>
       {canInvite && (
         <>
           <h3>メンバーを招待</h3>
@@ -180,14 +181,14 @@ export function GuildSettingsDialog({
         </>
       )}
 
-      {onManageRoles && hasPermission(permissions, Permission.MANAGE_ROLES) && (
+      {!inviteOnly && onManageRoles && hasPermission(permissions, Permission.MANAGE_ROLES) && (
         <>
           <h3>ロール</h3>
           <div className="dialog-actions"><button type="button" className="dialog-button" onClick={onManageRoles}>ロールを管理…</button></div>
         </>
       )}
 
-      {canCreateChannel && (
+      {!inviteOnly && canCreateChannel && (
         <>
           <h3>チャンネルを作成</h3>
           <form onSubmit={createChannel}>
@@ -211,7 +212,7 @@ export function GuildSettingsDialog({
         </>
       )}
 
-      {!isOwner && (
+      {!inviteOnly && !isOwner && (
         <>
           <h3>コミュニティから退出</h3>
           {confirmLeave ? (
@@ -224,8 +225,8 @@ export function GuildSettingsDialog({
           {leaveAction.error && <p className="login-error" role="alert">{leaveAction.error}</p>}
         </>
       )}
-      {isOwner && !canInvite && !canCreateChannel && <p>このコミュニティで利用できる操作はありません。</p>}
-      {isOwner && <p>オーナーは退出できません。コミュニティを削除するか、別の方法で引き継いでください。</p>}
+      {!inviteOnly && isOwner && !canInvite && !canCreateChannel && <p>このコミュニティで利用できる操作はありません。</p>}
+      {!inviteOnly && isOwner && <p>オーナーは退出できません。コミュニティを削除するか、別の方法で引き継いでください。</p>}
     </Dialog>
   );
 }

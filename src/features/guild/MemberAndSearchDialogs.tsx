@@ -171,3 +171,45 @@ export function ThreadDialog({ suggestedName, onCreate, onClose }: { suggestedNa
     </Dialog>
   );
 }
+
+/** Shows the threads visible to this member in the selected channel. */
+export function ThreadListDialog({ channelId, channelLabel, onList, onOpen, onCreate, onClose }: {
+  channelId: string;
+  channelLabel: string;
+  onList: (channelId: string) => Promise<Channel[]>;
+  onOpen: (channelId: string) => void;
+  onCreate?: () => void;
+  onClose: () => void;
+}) {
+  const [threads, setThreads] = useState<Channel[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setThreads(null);
+    setError(null);
+    void onList(channelId).then((items) => {
+      if (active) setThreads(items);
+    }).catch((failure: unknown) => {
+      if (active) setError(describeWorkspaceError(failure));
+    });
+    return () => { active = false; };
+  }, [attempt, channelId, onList]);
+
+  return (
+    <Dialog title="スレッド一覧" onClose={onClose}>
+      <p>#{channelLabel} のスレッド</p>
+      {onCreate && <div className="dialog-actions"><button type="button" className="dialog-button dialog-button--primary" onClick={onCreate}>スレッドを作成</button></div>}
+      {error && <>
+        <p className="login-error" role="alert">{error}</p>
+        <div className="dialog-actions"><button type="button" className="dialog-button" onClick={() => { setError(null); setAttempt((value) => value + 1); }}>再試行</button></div>
+      </>}
+      {!error && !threads && <p role="status">スレッドを読み込み中…</p>}
+      {threads?.length === 0 && <p>このチャンネルにはまだスレッドがありません。</p>}
+      {threads && threads.length > 0 && <ul className="list-rows" aria-label={`#${channelLabel} のスレッド`}>
+        {threads.map((thread) => <li key={thread.id}><button type="button" className="result-row" onClick={() => onOpen(thread.id)}>{thread.name}</button></li>)}
+      </ul>}
+    </Dialog>
+  );
+}

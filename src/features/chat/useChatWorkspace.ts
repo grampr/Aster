@@ -88,6 +88,7 @@ export type ChatWorkspace = {
   createRole: (request: CreateRoleRequest) => Promise<Role>;
   updateRole: (roleId: string, request: UpdateRoleRequest) => Promise<void>;
   deleteRole: (roleId: string) => Promise<void>;
+  listThreads: (channelId: string) => Promise<Channel[]>;
   createThread: (name: string, messageId?: string) => Promise<void>;
   openDirectChannel: (userId: string) => Promise<void>;
   searchMessages: (query: string, cursor?: string) => Promise<{ items: MessageSearchResult[]; nextCursor: string | null }>;
@@ -340,15 +341,20 @@ export function useChatWorkspace(accessToken: string | null, currentUserId: stri
   const selectedChannel = channels.find((channel) => channel.id === selectedChannelId)
     ?? directChannels.find((channel) => channel.id === selectedChannelId);
 
+  const listThreads = useCallback(async (channelId: string) => {
+    if (!accessToken) throw new Error("ログインしていません。");
+    const threads = await loadAllPages((cursor) => api.listChannelThreads(channelId, accessToken, cursor, 100));
+    if (selectedChannelIdRef.current === channelId && accessTokenRef.current === accessToken) {
+      setChannels((current) => threads.reduce(upsertChannel, current));
+    }
+    return threads;
+  }, [accessToken, api]);
+
   // Threads hang off a text channel, so they are loaded when that channel is opened.
   useEffect(() => {
     if (!accessToken || !selectedChannelId || selectedChannel?.type !== "TEXT") return;
-    let cancelled = false;
-    void loadAllPages((cursor) => api.listChannelThreads(selectedChannelId, accessToken, cursor, 100))
-      .then((threads) => { if (!cancelled) setChannels((current) => threads.reduce(upsertChannel, current)); })
-      .catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [accessToken, api, selectedChannel?.type, selectedChannelId]);
+    void listThreads(selectedChannelId).catch(() => undefined);
+  }, [accessToken, listThreads, selectedChannel?.type, selectedChannelId]);
   useEffect(() => {
     clearTypingUsers();
     lastTypingSignalRef.current = { channelId: selectedChannelId, sentAt: 0 };
@@ -742,7 +748,7 @@ export function useChatWorkspace(accessToken: string | null, currentUserId: stri
     voiceStatus, voiceMedia, error: error ?? gatewayError, voiceError,
     selectGuild, selectChannel, sendMessage, updateMessage, deleteMessage, toggleReaction, notifyTyping, loadOlderMessages,
     joinVoice, leaveVoice, setVoiceMuted, setVoiceDeafened, setVoiceVideo, setVoiceScreenShare, fetchAttachment, retry,
-    createThread, openDirectChannel, searchMessages, updateMember, removeMember,
+    createThread, listThreads, openDirectChannel, searchMessages, updateMember, removeMember,
     createRole, updateRole, deleteRole,
     permissions, createGuild, joinGuild, leaveGuild, createChannel, createInvite, listInvites, revokeInvite,
   };
